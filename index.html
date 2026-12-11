@@ -262,7 +262,7 @@
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
   }
-  .sheet.open { display: flex; }
+  .sheet.open, .sheet.show { display: flex; }
   .sheet-card {
     width: min(520px, calc(100vw - 28px));
     max-height: calc(100vh - 80px);
@@ -424,20 +424,20 @@
   #fallback h2 { font-size: 17px; font-weight: 500; margin: 0; letter-spacing: 0.06em; }
   #fallback p { font-size: 13px; color: var(--ink-dim); margin: 0; max-width: 30em; line-height: 1.7; }
 
-  /* 横屏：祝福语移到树侧面（左侧），不再压住树顶 */
+  /* 横屏：祝福语放在左上角空白区，树保持居中不再偏右 */
   @media (orientation: landscape) {
     .greeting {
-      top: 50%;
+      top: max(9vh, 26px);
       left: max(3.4vw, 20px);
       right: auto;
-      max-width: min(38vw, 460px);
+      max-width: min(34vw, 400px);
       text-align: left;
-      font-size: clamp(20px, 3.2vw, 46px);
+      font-size: clamp(18px, 2.8vw, 40px);
       line-height: 1.24;
       padding: 0;
-      transform: translateY(-50%) translateX(-6px);
+      transform: translateY(-6px);
     }
-    body.ready .greeting { transform: translateY(-50%) translateX(0); }
+    body.ready .greeting { transform: translateY(0); }
     #hint { bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
   }
 
