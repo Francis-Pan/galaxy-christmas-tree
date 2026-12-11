@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<meta name="description" content="星河粒子圣诞树 — 用 WebGL 粒子构筑的 3D 圣诞树，可拖拽旋转、撒星光、切换主题。" />
+<meta name="description" content="星河粒子圣诞树 — 用 WebGL 粒子构筑的 3D 圣诞树，可拖拽旋转、撒星光、切换主题、挂照片、生成 DIY 海报。" />
 <title>星河圣诞树 · Galaxy Christmas Tree</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>🎄</text></svg>" />
 <style>
@@ -57,7 +57,7 @@
     z-index: 2;
   }
 
-  /* 顶部祝福语 */
+  /* 顶部祝福语（竖屏 / 桌面） */
   .greeting {
     position: fixed;
     top: max(4.2vh, 22px);
@@ -80,13 +80,11 @@
     transition: opacity 1.2s ease 0.4s, transform 1.2s ease 0.4s;
     z-index: 4;
     padding: 0 16px;
-    cursor: text;
-    outline: none;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    pointer-events: none;
   }
   body.ready .greeting { opacity: 1; transform: translateY(0); }
-  .greeting:focus {
-    text-shadow: 0 0 14px rgba(255, 230, 180, 0.9), 0 0 46px rgba(255, 160, 210, 0.5);
-  }
 
   /* 底部提示 */
   #hint {
@@ -154,6 +152,10 @@
   }
   .tool-btn:hover { background: rgba(255, 255, 255, 0.14); }
   .tool-btn:active { transform: scale(0.95); }
+  .tool-btn.accent {
+    background: color-mix(in srgb, var(--theme-dot) 26%, rgba(255, 255, 255, 0.10));
+    box-shadow: 0 0 14px color-mix(in srgb, var(--theme-dot) 38%, transparent);
+  }
   .tool-btn.active {
     background: color-mix(in srgb, var(--theme-dot) 30%, rgba(255, 255, 255, 0.12));
     color: #fff;
@@ -223,6 +225,146 @@
   }
   .hidden { display: none !important; }
 
+  /* 浮层提示 */
+  #toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+    transform: translate(-50%, 8px);
+    z-index: 14;
+    padding: 9px 16px;
+    border-radius: 999px;
+    background: rgba(20, 14, 28, 0.86);
+    border: 1px solid var(--glass-line);
+    color: #fff;
+    font-size: 12.5px;
+    letter-spacing: 0.04em;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.28s ease, transform 0.28s ease;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    max-width: 76vw;
+    text-align: center;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* 面板（祝福编辑 / 照片挂件） */
+  .sheet {
+    position: fixed;
+    inset: 0;
+    z-index: 12;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(4, 3, 8, 0.68);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  .sheet.open { display: flex; }
+  .sheet-card {
+    width: min(520px, calc(100vw - 28px));
+    max-height: calc(100vh - 80px);
+    overflow-y: auto;
+    border-radius: 20px;
+    padding: 20px 20px 18px;
+    background: linear-gradient(180deg, rgba(32, 23, 44, 0.97), rgba(14, 10, 21, 0.99));
+    border: 1px solid var(--glass-line);
+    box-shadow: 0 26px 70px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+  .sheet-title {
+    font-family: Didot, "Songti SC", Georgia, serif;
+    font-size: 19px;
+    letter-spacing: 0.10em;
+    margin: 0 0 4px;
+  }
+  .sheet-sub { font-size: 12px; color: var(--ink-dim); margin: 0 0 14px; line-height: 1.65; }
+  .sheet textarea {
+    width: 100%;
+    min-height: 92px;
+    resize: vertical;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.05);
+    color: #fff;
+    font-size: 15px;
+    line-height: 1.5;
+    padding: 12px 13px;
+    font-family: inherit;
+    outline: none;
+  }
+  .sheet textarea:focus { border-color: color-mix(in srgb, var(--theme-dot) 70%, #fff); }
+  .preset-row { display: flex; flex-wrap: wrap; gap: 7px; margin: 11px 0 4px; }
+  .chip {
+    appearance: none;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--ink);
+    font-size: 12px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .chip:hover { background: rgba(255, 255, 255, 0.13); }
+  .sheet-actions { display: flex; gap: 9px; justify-content: flex-end; margin-top: 16px; flex-wrap: wrap; }
+  .btn-primary {
+    appearance: none;
+    border: 0;
+    border-radius: 999px;
+    padding: 10px 20px;
+    font-size: 13px;
+    cursor: pointer;
+    font-family: inherit;
+    color: #1a1020;
+    background: linear-gradient(135deg, #ffd9ec, #ffb6dd 55%, #d8b8ff);
+    font-weight: 600;
+    box-shadow: 0 6px 22px rgba(255, 160, 210, 0.28);
+  }
+  .btn-ghost {
+    appearance: none;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--ink);
+    border-radius: 999px;
+    padding: 10px 18px;
+    font-size: 13px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .photo-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+    gap: 9px;
+    margin-top: 6px;
+  }
+  .photo-cell {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    border-radius: 12px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .photo-cell img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .photo-cell button {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 0;
+    background: rgba(8, 6, 12, 0.75);
+    color: #fff;
+    font-size: 12px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0;
+  }
+  .empty-tip { font-size: 12px; color: var(--ink-dim); margin-top: 10px; }
+
   /* 开场遮罩 */
   #intro {
     position: fixed;
@@ -282,6 +424,23 @@
   #fallback h2 { font-size: 17px; font-weight: 500; margin: 0; letter-spacing: 0.06em; }
   #fallback p { font-size: 13px; color: var(--ink-dim); margin: 0; max-width: 30em; line-height: 1.7; }
 
+  /* 横屏：祝福语移到树侧面（左侧），不再压住树顶 */
+  @media (orientation: landscape) {
+    .greeting {
+      top: 50%;
+      left: max(3.4vw, 20px);
+      right: auto;
+      max-width: min(38vw, 460px);
+      text-align: left;
+      font-size: clamp(20px, 3.2vw, 46px);
+      line-height: 1.24;
+      padding: 0;
+      transform: translateY(-50%) translateX(-6px);
+    }
+    body.ready .greeting { transform: translateY(-50%) translateX(0); }
+    #hint { bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
+  }
+
   /* 移动端 */
   @media (max-width: 700px) {
     .toolbar { gap: 5px; padding: 6px 8px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
@@ -301,9 +460,9 @@
 <canvas id="scene" aria-label="3D 星河粒子圣诞树交互画布" tabindex="0"></canvas>
 <div id="vignette"></div>
 
-<h1 id="greeting" class="greeting" title="点击可编辑祝福语（回车确认）">Merry Christmas</h1>
+<h1 id="greeting" class="greeting">Merry Christmas</h1>
 
-<div id="hint">拖拽旋转 · 滚轮缩放 · 点击撒星光 · 空格暂停 · X 星云 · M 音乐 · F 全屏</div>
+<div id="hint">拖拽旋转 · 滚轮缩放 · 点击撒星光 · 空格暂停 · X 星云 · M 音乐 · N 切歌 · F 全屏</div>
 
 <div id="toolbar" class="toolbar" role="toolbar" aria-label="圣诞树控制栏">
   <button id="btn-pause" class="tool-btn" type="button" title="暂停 / 继续旋转（空格）">暂停</button>
@@ -320,6 +479,12 @@
     </select>
   </label>
   <button id="btn-music" class="tool-btn" type="button" title="开关圣诞音乐（M）">音乐</button>
+  <button id="btn-track" class="tool-btn" type="button" title="切换圣诞歌曲（N）">曲目 1/4</button>
+  <div class="divider" aria-hidden="true"></div>
+  <button id="btn-greeting" class="tool-btn" type="button" title="编辑冬日祝福">祝福</button>
+  <button id="btn-photo" class="tool-btn accent" type="button" title="上传照片挂到树上">照片挂件</button>
+  <button id="btn-poster" class="tool-btn accent" type="button" title="生成 DIY 圣诞树海报">海报</button>
+  <div class="divider" aria-hidden="true"></div>
   <button id="btn-shot" class="tool-btn" type="button" title="保存当前画面为 PNG">截图</button>
   <button id="btn-full" class="tool-btn" type="button" title="切换全屏（F）">全屏</button>
   <button id="btn-reset" class="tool-btn" type="button" title="重置视角（R）">重置</button>
@@ -327,6 +492,38 @@
 </div>
 
 <button id="btn-show" class="hidden" type="button" title="展开控制栏（H）">设置</button>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<!-- 祝福编辑面板 -->
+<div id="sheet-greeting" class="sheet" role="dialog" aria-modal="true" aria-label="编辑冬日祝福">
+  <div class="sheet-card">
+    <h2 class="sheet-title">编辑冬日祝福</h2>
+    <p class="sheet-sub">写下你的圣诞祝福，它会显示在树的侧面（横屏）/ 上方（竖屏），并出现在导出的海报里。支持换行。</p>
+    <textarea id="greeting-input" maxlength="60" placeholder="Merry Christmas"></textarea>
+    <div id="preset-row" class="preset-row"></div>
+    <div class="sheet-actions">
+      <button id="greeting-cancel" class="btn-ghost" type="button">取消</button>
+      <button id="greeting-save" class="btn-primary" type="button">保存祝福</button>
+    </div>
+  </div>
+</div>
+
+<!-- 照片挂件面板 -->
+<div id="sheet-photo" class="sheet" role="dialog" aria-modal="true" aria-label="照片挂件">
+  <div class="sheet-card">
+    <h2 class="sheet-title">照片挂件</h2>
+    <p class="sheet-sub">上传你喜欢的照片（最多 8 张），它会变成拍立得挂件挂在圣诞树上，跟着树一起旋转。照片只保存在你自己的浏览器里。</p>
+    <div id="photo-grid" class="photo-grid"></div>
+    <div id="photo-empty" class="empty-tip">还没有照片，点下面的按钮挑几张吧。</div>
+    <input id="photo-input" type="file" accept="image/*" multiple class="hidden" />
+    <div class="sheet-actions">
+      <button id="photo-clear" class="btn-ghost" type="button">清空</button>
+      <button id="photo-close" class="btn-ghost" type="button">完成</button>
+      <button id="photo-add" class="btn-primary" type="button">选择照片</button>
+    </div>
+  </div>
+</div>
 
 <div id="intro">
   <div class="intro-inner">
