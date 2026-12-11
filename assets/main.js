@@ -126,19 +126,6 @@ const orbit = {
 };
 
 const _lookV = new THREE.Vector3();
-const _rightV = new THREE.Vector3();
-
-// 横屏时把主体推到画面右侧，给左侧祝福文案留出位置
-function landscapeShift() {
-  // 横屏时把树挪到画面右侧，左侧留给祝福语；偏移按当前视野宽度换算，保证不随窗口大小漂移
-  const landscape = innerWidth > innerHeight * 1.15 && innerHeight <= 980;
-  if (!landscape) return 0;
-  const ratio = innerWidth / innerHeight;
-  const widen = clamp((ratio - 1.15) / 0.65, 0, 1);          // 越宽偏移越多
-  const halfH = Math.tan((camera.fov * Math.PI) / 360) * (orbit.radius || 21.5);
-  const halfW = halfH * (camera.aspect || ratio);
-  return halfW * (0.20 + 0.20 * widen);
-}
 
 function applyCamera() {
   // phi 越大视角越平：接近 1.55 时视线同步下移，可以平视树身与地面
@@ -152,13 +139,6 @@ function applyCamera() {
     lookY + r * Math.cos(orbit.phi),
     TARGET.z + r * sp * Math.cos(orbit.theta)
   );
-
-  const shift = landscapeShift();
-  if (shift > 0.001) {
-    _rightV.set(camera.position.z - _lookV.z, 0, -camera.position.x + _lookV.x).normalize();
-    _lookV.addScaledVector(_rightV, -shift);
-    camera.position.addScaledVector(_rightV, -shift);
-  }
   camera.lookAt(_lookV);
 }
 
